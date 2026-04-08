@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: Auth Service API
+  description: |
+    Xác thực người dùng — đăng ký, đăng nhập, làm mới token.
+    Tất cả endpoint đều public (không cần JWT).
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:18081/api/auth
+    description: Qua API Gateway (local)
+
+tags:
+  - name: Auth
+    description: Xác thực & phân quyền
+
+paths:
+  /health:
+    get:
+      tags: [Auth]
+      summary: Health check
+      operationId: authHealth
+      responses:
+        '200':
+          description: Service đang hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký tài khoản mới
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              username: nguyenvana
+              password: "123456"
+              role: USER
+      responses:
+        '200':
+          description: Đăng ký thành công
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "Registered successfully"
+        '409':
+          description: Username đã tồn tại
+
+  /login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập, nhận Access Token + Refresh Token
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: nguyenvana
+              password: "123456"
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Sai username hoặc password
+
+  /refresh:
+    post:
+      tags: [Auth]
+      summary: Làm mới Access Token bằng Refresh Token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Refresh token không hợp lệ hoặc đã hết hạn
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: nguyenvana
+        password:
+          type: string
+          format: password
+          example: "123456"
+        role:
+          type: string
+          enum: [USER, ADMIN]
+          default: USER
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: nguyenvana
+        password:
+          type: string
+          format: password
+          example: "123456"
+
+    RefreshTokenRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          example: "eyJhbGci..."
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          example: "eyJhbGci..."
+        refreshToken:
+          type: string
+          example: "eyJhbGci..."
+        tokenType:
+          type: string
+          example: Bearer
+        username:
+          type: string
+          example: nguyenvana
+        role:
+          type: string
+          enum: [ROLE_USER, ROLE_ADMIN]
+          example: ROLE_USER

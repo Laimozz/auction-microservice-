@@ -1,0 +1,122 @@
+.about-page {
+  gap: 1.5rem;
+}
+
+.about-hero {
+  align-items: stretch;
+}
+
+.about-hero-copy {
+  max-width: 760px;
+}
+
+.about-c2c-card {
+  width: min(360px, 100%);
+  padding: 1.35rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(15, 118, 110, 0.16);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 0.9rem;
+}
+
+.about-c2c-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.about-c2c-card p {
+  color: var(--color-text-soft);
+}
+
+.about-grid,
+.about-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.about-role-card h2,
+.about-steps h3 {
+  font-family: var(--font-display);
+  line-height: 1.08;
+}
+
+.about-role-card h2 {
+  font-size: 1.55rem;
+  margin-bottom: 0.5rem;
+}
+
+.about-role-card p,
+.about-steps p,
+.about-principle-item p {
+  color: var(--color-text-soft);
+}
+
+.about-steps article {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.about-steps span {
+  display: inline-flex;
+  min-width: 48px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.9rem;
+  border-radius: 14px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.about-principles {
+  display: grid;
+  gap: 1rem;
+}
+
+.about-principle-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.about-principle-item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding: 0.95rem 1rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--color-border);
+}
+
+.about-principle-dot {
+  width: 14px;
+  height: 14px;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+}
+
+@media (max-width: 960px) {
+  .about-grid,
+  .about-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .about-c2c-card {
+    width: 100%;
+  }
+}

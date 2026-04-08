@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: Selection Service API
+  description: |
+    Quản lý kết quả đấu giá sau khi phiên kết thúc.
+    - Seller xác nhận kết quả → hệ thống tự động chọn người đấu giá cao nhất làm người thắng.
+    - Sau khi xác nhận, seller có thể xem thông tin liên hệ (SĐT, email) của người thắng.
+    - Seller cập nhật trạng thái tiến trình: CONFIRMED → CONTACTED → COMPLETED (hoặc CANCELLED).
+    
+    **Vòng đời trạng thái Selection:**
+    `CONFIRMED` → `CONTACTED` → `COMPLETED` | `CANCELLED`
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:18081/api/selections
+    description: Qua API Gateway (local)
+
+tags:
+  - name: Selections
+    description: Kết quả & chọn người thắng đấu giá
+
+paths:
+  /health:
+    get:
+      tags: [Selections]
+      summary: Health check
+      operationId: selectionHealth
+      responses:
+        '200':
+          description: Service đang hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /auction/{auctionId}/confirm:
+    post:
+      tags: [Selections]
+      summary: Seller xác nhận kết quả — tự động chọn bidder cao nhất làm người thắng
+      operationId: confirmAuctionResult
+      description: |
+        - Chỉ seller sở hữu phiên mới được gọi.
+        - Phiên phải ở trạng thái ENDED.
+        - Hệ thống lấy bidder có giá cao nhất từ bid-service và tạo Selection.
+        - Phiên đấu giá sẽ chuyển sang trạng thái SELECTING.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: Kết quả selection vừa được tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SelectionResponse'
+        '400':
+          description: Phiên chưa kết thúc hoặc không có bidder nào
+        '401':
+          description: Chưa đăng nhập
+        '403':
+          description: Không phải seller sở hữu phiên
+        '404':
+          description: Không tìm thấy phiên
+        '409':
+          description: Phiên đã được xác nhận trước đó
+
+  /auction/{auctionId}:
+    get:
+      tags: [Selections]
+      summary: Xem kết quả đấu giá (ai thắng)
+      operationId: getSelectionByAuction
+      description: Endpoint public — ai cũng có thể xem người thắng (không lộ thông tin liên hệ).
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Kết quả selection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SelectionResponse'
+        '404':
+          description: Chưa có kết quả (seller chưa xác nhận)
+
+  /my:
+    get:
+      tags: [Selections]
+      summary: Seller xem tất cả kết quả đấu giá của mình
+      operationId: getMySelections
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách selections của seller
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SelectionResponse'
+
+  /{selectionId}/contact:
+    get:
+      tags: [Selections]
+      summary: Seller xem SĐT & email của người thắng
+      operationId: getWinnerContact
+      description: |
+        Chỉ seller sở hữu selection này mới được xem.
+        Thông tin liên hệ chỉ lộ sau khi seller đã xác nhận kết quả.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: selectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Thông tin liên hệ người thắng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BidderContactResponse'
+        '403':
+          description: Không phải seller sở hữu selection
+        '404':
+          description: Không tìm thấy selection
+
+  /{selectionId}/status:
+    put:
+      tags: [Selections]
+      summary: Seller cập nhật trạng thái tiến trình giao dịch
+      operationId: updateSelectionStatus
+      description: |
+        Trạng thái hợp lệ để cập nhật: `CONTACTED`, `COMPLETED`, `CANCELLED`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: selectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSelectionStatusRequest'
+            example:
+              status: CONTACTED
+      responses:
+        '200':
+          description: Selection sau khi cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SelectionResponse'
+        '400':
+          description: Trạng thái không hợp lệ
+        '403':
+          description: Không phải seller sở hữu selection
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+
+    SelectionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        auctionId:
+          type: integer
+          format: int64
+          example: 1
+        sellerId:
+          type: integer
+          format: int64
+          example: 3
+        winnerId:
+          type: integer
+          format: int64
+          example: 7
+        winningBid:
+          type: number
+          format: decimal
+          example: 21500000
+        status:
+          type: string
+          enum: [CONFIRMED, CONTACTED, COMPLETED, CANCELLED]
+          example: CONFIRMED
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-05T11:00:00"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-04-05T11:00:00"
+
+    BidderContactResponse:
+      type: object
+      properties:
+        bidderId:
+          type: integer
+          format: int64
+          example: 7
+        fullName:
+          type: string
+          example: Trần Thị B
+        phone:
+          type: string
+          example: "0987654321"
+        email:
+          type: string
+          format: email
+          example: thib@example.com
+
+    UpdateSelectionStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [CONTACTED, COMPLETED, CANCELLED]
+          example: CONTACTED

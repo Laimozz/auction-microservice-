@@ -1,0 +1,214 @@
+openapi: 3.0.3
+info:
+  title: User Service API
+  description: |
+    Quản lý hồ sơ người dùng, danh sách theo dõi phiên đấu giá,
+    và lịch sử tham gia đấu giá.
+    Tất cả endpoint yêu cầu JWT (trừ health check và internal endpoint).
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:18081/api/users
+    description: Qua API Gateway (local)
+
+tags:
+  - name: Profile
+    description: Hồ sơ cá nhân
+  - name: Watchlist
+    description: Danh sách phiên đấu giá theo dõi
+  - name: AuctionHistory
+    description: Lịch sử đấu giá
+
+paths:
+  /health:
+    get:
+      tags: [Profile]
+      summary: Health check
+      operationId: userHealth
+      responses:
+        '200':
+          description: Service đang hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /me:
+    get:
+      tags: [Profile]
+      summary: Lấy hồ sơ của tôi
+      operationId: getMyProfile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Hồ sơ người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          description: Chưa đăng nhập
+
+    put:
+      tags: [Profile]
+      summary: Cập nhật hồ sơ của tôi
+      operationId: updateMyProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMyProfileRequest'
+      responses:
+        '200':
+          description: Hồ sơ sau khi cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          description: Chưa đăng nhập
+
+  /{userId}/profile:
+    get:
+      tags: [Profile]
+      summary: Lấy hồ sơ theo userId (dùng nội bộ giữa các service)
+      operationId: getUserProfileById
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Hồ sơ người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '404':
+          description: Không tìm thấy user
+
+  
+
+  /me/auction-history:
+    get:
+      tags: [AuctionHistory]
+      summary: Lịch sử các phiên đấu giá tôi đã tham gia
+      operationId: getMyAuctionHistory
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách lịch sử
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuctionHistoryItemResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+
+    UserProfileResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        userId:
+          type: integer
+          format: int64
+          example: 1
+        fullName:
+          type: string
+          example: Nguyễn Văn A
+        phone:
+          type: string
+          example: "0901234567"
+        email:
+          type: string
+          format: email
+          example: vana@example.com
+        address:
+          type: string
+          example: "123 Lê Lợi, Q1, TP.HCM"
+
+    UpdateMyProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          example: Nguyễn Văn A
+        phone:
+          type: string
+          example: "0901234567"
+        email:
+          type: string
+          format: email
+          example: vana@example.com
+        address:
+          type: string
+          example: "123 Lê Lợi, Q1, TP.HCM"
+
+    WatchlistItemResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        auctionId:
+          type: integer
+          format: int64
+          example: 5
+        createdAt:
+          type: string
+          format: date-time
+
+    WatchlistExistsResponse:
+      type: object
+      properties:
+        exists:
+          type: boolean
+          example: true
+
+    AuctionHistoryItemResponse:
+      type: object
+      properties:
+        auctionId:
+          type: integer
+          format: int64
+          example: 3
+        itemId:
+          type: integer
+          format: int64
+          example: 7
+        myHighestBid:
+          type: number
+          format: decimal
+          example: 500000
+        status:
+          type: string
+          enum: [ACTIVE, ENDED, SELECTING, COMPLETED]
+        participatedAt:
+          type: string
+          format: date-time

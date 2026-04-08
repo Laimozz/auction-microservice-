@@ -1,0 +1,142 @@
+.profile-page {
+  gap: 1.5rem;
+}
+
+.profile-layout {
+  width: min(1200px, calc(100% - 2rem));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.profile-sidebar {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.profile-summary {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  text-align: center;
+}
+
+.profile-avatar-image,
+.profile-avatar-fallback {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+}
+
+.profile-avatar-image {
+  object-fit: cover;
+}
+
+.profile-avatar-fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--color-primary), #164e63);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 2rem;
+}
+
+.profile-summary h2 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.08;
+}
+
+.profile-summary p,
+.profile-status-card p {
+  color: var(--color-text-muted);
+}
+
+.profile-status-card {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.profile-shortcuts {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.profile-shortcut {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.profile-shortcut strong {
+  color: var(--color-text);
+}
+
+.profile-shortcut span {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.profile-shortcut:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.profile-form-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.profile-form-grid label {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.profile-form-grid span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.profile-form-grid input,
+.profile-form-grid textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 0.9rem 0.95rem;
+}
+
+.profile-field-full {
+  grid-column: 1 / -1;
+}
+
+.profile-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 920px) {
+  .profile-layout,
+  .profile-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

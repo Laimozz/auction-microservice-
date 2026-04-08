@@ -1,0 +1,217 @@
+openapi: 3.0.3
+info:
+  title: Bid Service API
+  description: |
+    Xử lý đấu giá realtime.
+    - Người dùng đặt giá qua REST API, kết quả được broadcast qua WebSocket STOMP.
+    - Hỗ trợ anti-snipe: tự động gia hạn 5 phút nếu có bid trong 5 phút cuối.
+    
+    **WebSocket STOMP:**
+    - Endpoint kết nối: `ws://localhost:18086/ws` (hoặc qua nginx: `/ws`)
+    - Subscribe topic: `/topic/auction/{auctionId}` để nhận bid realtime
+    - Mỗi tin nhắn là object `BidResponse` ở dạng JSON
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:18081/api/bids
+    description: Qua API Gateway (local)
+
+tags:
+  - name: Bids
+    description: Đặt giá & lịch sử
+  - name: Internal
+    description: Endpoint nội bộ (service-to-service)
+
+paths:
+  /health:
+    get:
+      tags: [Bids]
+      summary: Health check
+      operationId: bidHealth
+      responses:
+        '200':
+          description: Service đang hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /{auctionId}:
+    post:
+      tags: [Bids]
+      summary: Đặt giá cho phiên đấu giá
+      operationId: placeBid
+      description: |
+        - Giá đặt phải cao hơn giá hiện tại.
+        - Phiên phải đang ở trạng thái ACTIVE.
+        - Nếu còn < 5 phút mà có bid → anti-snipe kích hoạt, gia hạn thêm 5 phút.
+        - Kết quả được broadcast tới `/topic/auction/{auctionId}` qua WebSocket.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BidRequest'
+            example:
+              amount: 21500000
+      responses:
+        '200':
+          description: Đặt giá thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BidResponse'
+        '400':
+          description: Giá đặt không hợp lệ (thấp hơn giá hiện tại hoặc < 1000)
+        '401':
+          description: Chưa đăng nhập
+        '404':
+          description: Phiên đấu giá không tồn tại
+        '409':
+          description: Phiên không còn ACTIVE
+
+  /{auctionId}/history:
+    get:
+      tags: [Bids]
+      summary: Lịch sử bid của phiên (mới nhất trước)
+      operationId: getBidHistory
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Danh sách bid theo thứ tự thời gian giảm dần
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BidResponse'
+
+  /{auctionId}/ranking:
+    get:
+      tags: [Bids]
+      summary: Xếp hạng bidder (giá cao → thấp)
+      operationId: getBidRanking
+      description: Mỗi bidder chỉ xuất hiện một lần với mức giá cao nhất của họ.
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Danh sách bidder xếp hạng
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BidResponse'
+
+  /internal/users/{userId}/participations:
+    get:
+      tags: [Internal]
+      summary: |
+        [Nội bộ] Lấy các phiên mà user đã từng đặt giá — user-service gọi
+      operationId: getParticipations
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Danh sách phiên tham gia
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuctionParticipationResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+
+    BidRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+          format: decimal
+          minimum: 1000
+          example: 21500000
+
+    BidResponse:
+      type: object
+      description: |
+        Cũng là định dạng message nhận được qua WebSocket STOMP
+        khi subscribe `/topic/auction/{auctionId}`.
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 42
+        auctionId:
+          type: integer
+          format: int64
+          example: 1
+        bidderId:
+          type: integer
+          format: int64
+          example: 7
+        amount:
+          type: number
+          format: decimal
+          example: 21500000
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-05T10:05:30"
+        antiSnipeTriggered:
+          type: boolean
+          description: true nếu bid này đã kích hoạt anti-snipe, phiên được gia hạn thêm 5 phút
+          example: false
+
+    AuctionParticipationResponse:
+      type: object
+      properties:
+        auctionId:
+          type: integer
+          format: int64
+          example: 1
+        highestBidAmount:
+          type: number
+          format: decimal
+          example: 21500000

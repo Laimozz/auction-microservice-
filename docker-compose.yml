@@ -1,0 +1,228 @@
+# Docker Compose — Multi-container orchestration
+# Run: docker compose up --build
+# Docs: https://docs.docker.com/compose/
+
+services:
+  euruka-server:
+    build: ./services/euruka-server
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${EUREKA_PORT:-18761}:8761"
+    networks:
+      - app-network
+
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: ${AUTH_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-postgres}
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  item-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: item_db
+      POSTGRES_USER: ${ITEM_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${ITEM_DB_PASSWORD:-postgres}
+    volumes:
+      - item-db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  auction-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auction_db
+      POSTGRES_USER: ${AUCTION_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${AUCTION_DB_PASSWORD:-postgres}
+    volumes:
+      - auction-db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  # Ghi chú bước 3: database riêng cho user-service theo mô hình database-per-service.
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: ${USER_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-postgres}
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  selection-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: selection_db
+      POSTGRES_USER: ${SELECTION_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${SELECTION_DB_PASSWORD:-postgres}
+    volumes:
+      - selection-db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  bid-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bid_db
+      POSTGRES_USER: ${BID_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${BID_DB_PASSWORD:-postgres}
+    volumes:
+      - bid-db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  auth-service:
+    build: ./services/auth-service
+    ports:
+      - "${AUTH_SERVICE_PORT:-18081}:8081"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-dunghoihanvequakhukhonglolangvetuonglaisongchohientai}
+    depends_on:
+      - euruka-server
+      - auth-db
+    networks:
+      - app-network
+
+  item-service:
+    build: ./services/item-service
+    ports:
+      - "${ITEM_SERVICE_PORT:-18082}:8082"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_URL: jdbc:postgresql://item-db:5432/item_db
+      SPRING_DATASOURCE_USERNAME: ${ITEM_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${ITEM_DB_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-du5pmld46}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-591491888414923}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-GGULQN42s7Y7i0i5YadNawQSnp8}
+    depends_on:
+      - euruka-server
+      - item-db
+    networks:
+      - app-network
+
+  auction-service:
+    build: ./services/auction-service
+    ports:
+      - "${AUCTION_SERVICE_PORT:-18083}:8083"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auction-db:5432/auction_db
+      SPRING_DATASOURCE_USERNAME: ${AUCTION_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${AUCTION_DB_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+    depends_on:
+      - euruka-server
+      - auction-db
+      - item-service
+    networks:
+      - app-network
+
+  # Ghi chú bước 3: nối user-service vào stack chạy chung, chưa khai báo route gateway ở bước này.
+  user-service:
+    build: ./services/user-service
+    ports:
+      - "${USER_SERVICE_PORT:-18084}:8084"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_db
+      SPRING_DATASOURCE_USERNAME: ${USER_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${USER_DB_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+      AUCTION_SERVICE_BASE_URL: ${AUCTION_SERVICE_BASE_URL:-http://auction-service:8083}
+      BID_SERVICE_BASE_URL: ${BID_SERVICE_BASE_URL:-http://bid-service:8086}
+    depends_on:
+      - euruka-server
+      - user-db
+    networks:
+      - app-network
+
+  bid-service:
+    build: ./services/bid-service
+    ports:
+      - "${BID_SERVICE_PORT:-18086}:8086"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_URL: jdbc:postgresql://bid-db:5432/bid_db
+      SPRING_DATASOURCE_USERNAME: ${BID_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${BID_DB_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+    depends_on:
+      - euruka-server
+      - bid-db
+      - auction-service
+    networks:
+      - app-network
+
+  selection-service:
+    build: ./services/selection-service
+    ports:
+      - "${SELECTION_SERVICE_PORT:-18085}:8085"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      SPRING_DATASOURCE_URL: jdbc:postgresql://selection-db:5432/selection_db
+      SPRING_DATASOURCE_USERNAME: ${SELECTION_DB_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${SELECTION_DB_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+    depends_on:
+      - euruka-server
+      - selection-db
+      - auction-service
+      - bid-service
+      - user-service
+    networks:
+      - app-network
+
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "${GATEWAY_PORT:-18080}:8080"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://euruka-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-dunghoihanvequakhukhonglolangvetuonglaisongchohientai}
+    depends_on:
+      - euruka-server
+      - auth-service
+      - item-service
+      - auction-service
+      - bid-service
+      - selection-service
+    networks:
+      - app-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-18090}:3000"
+    depends_on:
+      - gateway
+      - bid-service
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  auth-db-data:
+  item-db-data:
+  auction-db-data:
+  user-db-data:
+  selection-db-data:
+  bid-db-data:

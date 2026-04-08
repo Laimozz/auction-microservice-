@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: Auction Service API
+  description: |
+    Quản lý phiên đấu giá.
+    - Seller tạo phiên từ item đã APPROVED.
+    - Phiên tự động đóng theo thời gian (scheduler).
+    - Vòng đời trạng thái: PENDING → ACTIVE → ENDED → SELECTING → COMPLETED.
+    
+    **Lưu ý:** Các endpoint `/extend`, `/bid-update`, `/selecting` dùng nội bộ
+    giữa `bid-service` và `selection-service`, không gọi trực tiếp từ frontend.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:18081/api/auctions
+    description: Qua API Gateway (local)
+
+tags:
+  - name: Auctions
+    description: Phiên đấu giá
+  - name: Internal
+    description: Gọi nội bộ giữa các service (không dùng từ frontend)
+
+paths:
+  /health:
+    get:
+      tags: [Auctions]
+      summary: Health check
+      operationId: auctionHealth
+      responses:
+        '200':
+          description: Service đang hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /:
+    get:
+      tags: [Auctions]
+      summary: Lấy tất cả phiên đấu giá
+      operationId: listAuctions
+      responses:
+        '200':
+          description: Danh sách phiên đấu giá
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuctionResponse'
+
+  /my:
+    get:
+      tags: [Auctions]
+      summary: Lấy các phiên đấu giá do seller hiện tại tạo
+      operationId: myAuctions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách phiên của seller
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuctionResponse'
+
+  /from-item/{itemId}:
+    post:
+      tags: [Auctions]
+      summary: Seller tạo phiên đấu giá từ item đã APPROVED
+      operationId: createAuctionFromItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 5
+      responses:
+        '200':
+          description: Phiên đấu giá vừa tạo (trạng thái ACTIVE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuctionResponse'
+        '400':
+          description: Item chưa được duyệt hoặc đã có phiên đấu giá
+        '403':
+          description: Không phải ROLE_USER hoặc không phải chủ sở hữu item
+
+  /{auctionId}:
+    get:
+      tags: [Auctions]
+      summary: Xem chi tiết phiên đấu giá
+      operationId: getAuctionDetail
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Chi tiết phiên
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuctionResponse'
+        '404':
+          description: Không tìm thấy phiên
+
+  /{auctionId}/end:
+    put:
+      tags: [Auctions]
+      summary: Seller kết thúc phiên thủ công sớm
+      operationId: endAuction
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Phiên sau khi kết thúc (status = ENDED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuctionResponse'
+        '403':
+          description: Không phải seller sở hữu phiên này
+        '404':
+          description: Không tìm thấy phiên
+
+  /{auctionId}/extend:
+    put:
+      tags: [Internal]
+      summary: |
+        [Nội bộ] Gia hạn thời gian kết thúc phiên — bid-service gọi khi anti-snipe kích hoạt
+      operationId: extendAuction
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: minutes
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 5
+          description: Số phút gia hạn thêm
+      responses:
+        '200':
+          description: Phiên sau khi gia hạn (endedAt được cộng thêm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuctionResponse'
+
+  /{auctionId}/bid-update:
+    put:
+      tags: [Internal]
+      summary: |
+        [Nội bộ] Cập nhật currentPrice và highestBidderId sau khi bid thành công
+      operationId: updateBid
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: bidderId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+            format: decimal
+      responses:
+        '200':
+          description: Cập nhật thành công
+
+  /{auctionId}/selecting:
+    put:
+      tags: [Internal]
+      summary: |
+        [Nội bộ] Chuyển trạng thái phiên sang SELECTING — selection-service gọi khi xác nhận kết quả
+      operationId: markSelecting
+      parameters:
+        - name: auctionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Phiên sau khi chuyển sang SELECTING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuctionResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+
+    AuctionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        itemId:
+          type: integer
+          format: int64
+          example: 5
+        sellerId:
+          type: integer
+          format: int64
+          example: 3
+        startingPrice:
+          type: number
+          format: decimal
+          example: 20000000
+        currentPrice:
+          type: number
+          format: decimal
+          example: 21500000
+        highestBidderId:
+          type: integer
+          format: int64
+          nullable: true
+          example: 7
+        status:
+          type: string
+          enum: [PENDING, ACTIVE, ENDED, SELECTING, COMPLETED]
+          example: ACTIVE
+        endedAt:
+          type: string
+          format: date-time
+          description: Thời điểm phiên kết thúc (hoặc sẽ tự động kết thúc)
+          example: "2026-04-06T10:00:00"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-05T10:00:00"

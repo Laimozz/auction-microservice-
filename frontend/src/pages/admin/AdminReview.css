@@ -1,0 +1,216 @@
+.admin-review-page {
+  gap: 1.25rem;
+}
+
+.admin-review-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin-review-card {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  gap: 1rem;
+  align-items: stretch;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.admin-review-cover {
+  min-height: 120px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.12), rgba(217, 119, 6, 0.12));
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.admin-review-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-review-copy {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.admin-review-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.admin-review-copy h3 {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+}
+
+.admin-review-copy p {
+  color: var(--color-text-muted);
+}
+
+.admin-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: var(--color-text-soft);
+}
+
+.admin-review-actions {
+  display: flex;
+  align-items: center;
+}
+
+.admin-review-detail {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(310px, 0.7fr);
+  gap: 1rem;
+}
+
+.admin-review-detail-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.admin-review-detail-image {
+  aspect-ratio: 4 / 3;
+  min-height: 220px;
+  max-height: 420px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.admin-review-detail-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-review-detail-copy {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.admin-review-detail-copy h2 {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+}
+
+.admin-review-detail-copy p {
+  color: var(--color-text-soft);
+}
+
+.admin-review-side,
+.admin-review-decision {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.admin-review-contact-card {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.admin-review-contact-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.admin-review-contact-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-review-contact-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.admin-review-contact-row span {
+  color: var(--color-text-muted);
+}
+
+.admin-review-contact-row strong {
+  text-align: right;
+  word-break: break-word;
+}
+
+.item-reject-note {
+  padding: 0.8rem;
+  border-radius: 14px;
+  border: 1px solid rgba(209, 67, 67, 0.14);
+  background: rgba(209, 67, 67, 0.06);
+  color: var(--color-error);
+  font-size: 0.92rem;
+}
+
+.admin-review-side-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-review-side-row span {
+  color: var(--color-text-muted);
+}
+
+.admin-review-side-row strong {
+  text-align: right;
+}
+
+.admin-review-reject {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.admin-review-reject span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.admin-review-reject textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  padding: 0.9rem;
+  resize: vertical;
+}
+
+@media (max-width: 920px) {
+  .admin-review-card,
+  .admin-review-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-review-actions {
+    justify-content: flex-start;
+  }
+}
